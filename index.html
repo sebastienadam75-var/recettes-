@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mes Recettes Facebook</title>
+  <meta name="description" content="Sauvegarde tes recettes Facebook" />
+  <meta name="theme-color" content="#1A3A2A" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Recettes" />
+  <link rel="manifest" href="manifest.json" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.2/babel.min.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: #F5F2ED; font-family: -apple-system, 'Segoe UI', system-ui, sans-serif; }
+    input, textarea, select, button { font-family: inherit; }
+  </style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const { useState, useEffect } = React;
+
+const CATEGORIES = ["Entrée","Plat principal","Dessert","Apéro","Petit-déjeuner","Boisson","Autre"];
+const CAT_COLORS = {
+  "Entrée":"#7AB893","Plat principal":"#E8A020","Dessert":"#E07070",
+  "Apéro":"#9B7EC8","Petit-déjeuner":"#5BA3C9","Boisson":"#4ABCAA","Autre":"#9A9A8A"
+};
+
+function RecipeCard({ recipe, onDelete }) {
+  const color = CAT_COLORS[recipe.category] || "#9A9A8A";
+  return (
+    <div style={{
+      background:"#fff", borderRadius:"14px",
+      boxShadow:"0 2px 12px rgba(26,58,42,0.08)",
+      padding:"20px 20px 16px", display:"flex", flexDirection:"column",
+      gap:"10px", borderLeft:`5px solid ${color}`
+    }}>
+      <div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start",gap:"8px"}}>
+        <span style={{fontSize:"11px",fontWeight:700,letterSpacing:"0.06em",color,textTransform:"uppercase",background:color+"18",borderRadius:"6px",padding:"3px 8px"}}>
+          {recipe.category}
+        </span>
+        <button onClick={()=>onDelete(recipe.id)} style={{background:"none",border:"none",cursor:"pointer",color:"#C0B8AD",fontSize:"18px",padding:"0",lineHeight:1}}>✕</button>
+      </div>
+      <div style={{fontWeight:700,fontSize:"16px",color:"#1A3A2A",lineHeight:1.35}}>
+        {recipe.title || <span style={{color:"#B0A898",fontWeight:400,fontStyle:"italic"}}>Sans titre</span>}
+      </div>
+      {recipe.notes && (
+        <div style={{fontSize:"13px",color:"#6A7A6E",lineHeight:1.5,borderTop:"1px solid #F0EDE8",paddingTop:"8px"}}>
+          {recipe.notes}
+        </div>
+      )}
+      <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginTop:"auto",paddingTop:"8px",borderTop:"1px solid #F0EDE8"}}>
+        <span style={{fontSize:"11px",color:"#B0A898"}}>
+          {new Date(recipe.createdAt).toLocaleDateString("fr-FR",{day:"numeric",month:"short",year:"numeric"})}
+        </span>
+        <a href={recipe.url} target="_blank" rel="noopener noreferrer"
+          style={{display:"inline-flex",alignItems:"center",gap:"5px",fontSize:"12px",fontWeight:600,
+            color:"#1A3A2A",background:"#E8A02020",border:"1.5px solid #E8A020",
+            borderRadius:"8px",padding:"5px 12px",textDecoration:"none"}}>
+          ▶ Voir la recette
+        </a>
+      </div>
+    </div>
+  );
+}
+
+function Modal({ onClose, onSave }) {
+  const [url, setUrl] = useState("");
+  const [title, setTitle] = useState("");
+  const [category, setCategory] = useState("Plat principal");
+  const [notes, setNotes] = useState("");
+  const [error, setError] = useState("");
+
+  const inp = {
+    width:"100%",padding:"10px 13px",borderRadius:"10px",
+    border:"1.5px solid #DDD8D0",fontSize:"14px",color:"#1A3A2A",
+    outline:"none",background:"#FAFAF7",boxSizing:"border-box"
+  };
+
+  return (
+    <div style={{position:"fixed",inset:0,background:"rgba(10,25,18,0.5)",display:"flex",
+      alignItems:"center",justifyContent:"center",zIndex:1000,padding:"20px"}}
+      onClick={e=>e.target===e.currentTarget&&onClose()}>
+      <div style={{background:"#fff",borderRadius:"18px",padding:"28px",width:"100%",maxWidth:"460px",
+        boxShadow:"0 20px 60px rgba(0,0,0,0.2)",maxHeight:"90vh",overflowY:"auto"}}>
+        <h2 style={{margin:"0 0 4px",fontSize:"20px",color:"#1A3A2A",fontWeight:800}}>📌 Nouvelle recette</h2>
+        <p style={{margin:"0 0 20px",color:"#8A9E8E",fontSize:"13px"}}>Colle le lien Facebook ci-dessous</p>
+
+        <div style={{display:"flex",flexDirection:"column",gap:"14px"}}>
+          {[
+            {label:"LIEN FACEBOOK *",val:url,set:setUrl,ph:"https://www.facebook.com/..."},
+            {label:"NOM DE LA RECETTE *",val:title,set:setTitle,ph:"Ex : Tarte aux tomates provençale"},
+          ].map(({label,val,set,ph})=>(
+            <div key={label}>
+              <label style={{fontSize:"12px",fontWeight:700,color:"#6A7A6E",letterSpacing:"0.05em",display:"block",marginBottom:"5px"}}>{label}</label>
+              <input style={inp} placeholder={ph} value={val} onChange={e=>{set(e.target.value);setError("");}} />
+            </div>
+          ))}
+
+          <div>
+            <label style={{fontSize:"12px",fontWeight:700,color:"#6A7A6E",letterSpacing:"0.05em",display:"block",marginBottom:"5px"}}>CATÉGORIE</label>
+            <select style={{...inp,appearance:"none",cursor:"pointer"}} value={category} onChange={e=>setCategory(e.target.value)}>
+              {CATEGORIES.map(c=><option key={c} value={c}>{c}</option>)}
+            </select>
+          </div>
+
+          <div>
+            <label style={{fontSize:"12px",fontWeight:700,color:"#6A7A6E",letterSpacing:"0.05em",display:"block",marginBottom:"5px"}}>NOTES (optionnel)</label>
+            <textarea style={{...inp,resize:"vertical",minHeight:"70px"}}
+              placeholder="Ingrédients à modifier, conseils..." value={notes} onChange={e=>setNotes(e.target.value)} />
+          </div>
+
+          {error && <p style={{margin:0,color:"#E07070",fontSize:"13px",fontWeight:600}}>⚠️ {error}</p>}
+
+          <div style={{display:"flex",gap:"10px",marginTop:"4px"}}>
+            <button onClick={onClose} style={{flex:1,padding:"12px",borderRadius:"10px",border:"1.5px solid #DDD8D0",
+              background:"transparent",color:"#6A7A6E",fontWeight:600,fontSize:"14px",cursor:"pointer"}}>Annuler</button>
+            <button onClick={()=>{
+              if(!url.trim()){setError("L'URL est obligatoire.");return;}
+              if(!title.trim()){setError("Le titre est obligatoire.");return;}
+              onSave({url:url.trim(),title:title.trim(),category,notes:notes.trim()});
+            }} style={{flex:2,padding:"12px",borderRadius:"10px",border:"none",
+              background:"#1A3A2A",color:"#fff",fontWeight:700,fontSize:"14px",cursor:"pointer"}}>
+              Enregistrer la recette
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function App() {
+  const [recipes, setRecipes] = useState([]);
+  const [showModal, setShowModal] = useState(false);
+  const [search, setSearch] = useState("");
+  const [filterCat, setFilterCat] = useState("Toutes");
+
+  useEffect(()=>{
+    try { const d = localStorage.getItem("fb_recipes"); if(d) setRecipes(JSON.parse(d)); } catch(_){}
+  },[]);
+
+  function save(updated) {
+    try { localStorage.setItem("fb_recipes", JSON.stringify(updated)); } catch(_){}
+    setRecipes(updated);
+  }
+
+  function handleAdd(data) {
+    save([{id:Date.now().toString(),...data,createdAt:new Date().toISOString()},...recipes]);
+    setShowModal(false);
+  }
+
+  const filtered = recipes.filter(r=>{
+    const s = !search || r.title.toLowerCase().includes(search.toLowerCase()) || (r.notes||"").toLowerCase().includes(search.toLowerCase());
+    const c = filterCat==="Toutes" || r.category===filterCat;
+    return s && c;
+  });
+
+  const usedCats = ["Toutes",...CATEGORIES.filter(c=>recipes.some(r=>r.category===c))];
+
+  return (
+    <div style={{minHeight:"100vh",background:"#F5F2ED"}}>
+      {/* Header */}
+      <div style={{background:"#1A3A2A",padding:"0 20px",paddingTop:"env(safe-area-inset-top)"}}>
+        <div style={{maxWidth:"1100px",margin:"0 auto",padding:"24px 0 20px",display:"flex",justifyContent:"space-between",alignItems:"center",flexWrap:"wrap",gap:"12px"}}>
+          <div>
+            <h1 style={{margin:0,fontSize:"22px",fontWeight:900,color:"#fff",letterSpacing:"-0.02em"}}>
+              🍽️ Mes recettes <span style={{color:"#E8A020"}}>Facebook</span>
+            </h1>
+            <p style={{margin:"3px 0 0",color:"#8BB89A",fontSize:"12px"}}>
+              {recipes.length} recette{recipes.length!==1?"s":""} sauvegardée{recipes.length!==1?"s":""}
+            </p>
+          </div>
+          <button onClick={()=>setShowModal(true)}
+            style={{background:"#E8A020",color:"#1A3A2A",border:"none",borderRadius:"12px",
+              padding:"11px 18px",fontWeight:800,fontSize:"14px",cursor:"pointer",
+              display:"flex",alignItems:"center",gap:"6px",boxShadow:"0 4px 14px rgba(232,160,32,0.35)"}}>
+            <span style={{fontSize:"18px"}}>+</span> Ajouter
+          </button>
+        </div>
+      </div>
+
+      {/* Filters */}
+      <div style={{background:"#EDEBE5",borderBottom:"1px solid #E0DDD6",padding:"0 20px"}}>
+        <div style={{maxWidth:"1100px",margin:"0 auto",padding:"12px 0",display:"flex",gap:"10px",alignItems:"center",flexWrap:"wrap"}}>
+          <div style={{position:"relative",flex:1,minWidth:"180px"}}>
+            <span style={{position:"absolute",left:"10px",top:"50%",transform:"translateY(-50%)",color:"#B0A898",fontSize:"13px"}}>🔍</span>
+            <input style={{width:"100%",padding:"8px 12px 8px 30px",borderRadius:"10px",border:"1.5px solid #DDD8D0",
+              fontSize:"13px",background:"#fff",color:"#1A3A2A",outline:"none",boxSizing:"border-box"}}
+              placeholder="Rechercher..." value={search} onChange={e=>setSearch(e.target.value)} />
+          </div>
+          <div style={{display:"flex",gap:"6px",flexWrap:"wrap"}}>
+            {usedCats.map(c=>{
+              const active = filterCat===c;
+              const color = c==="Toutes"?"#1A3A2A":(CAT_COLORS[c]||"#9A9A8A");
+              return <button key={c} onClick={()=>setFilterCat(c)} style={{
+                padding:"6px 12px",borderRadius:"8px",border:`1.5px solid ${active?color:"#DDD8D0"}`,
+                background:active?color:"transparent",color:active?"#fff":"#6A7A6E",
+                fontWeight:600,fontSize:"12px",cursor:"pointer"}}>
+                {c}
+              </button>;
+            })}
+          </div>
+        </div>
+      </div>
+
+      {/* Grid */}
+      <div style={{maxWidth:"1100px",margin:"0 auto",padding:"24px 20px",paddingBottom:"calc(24px + env(safe-area-inset-bottom))"}}>
+        {filtered.length===0 ? (
+          <div style={{textAlign:"center",padding:"80px 20px"}}>
+            <div style={{fontSize:"50px",marginBottom:"14px"}}>🥘</div>
+            <p style={{color:"#B0A898",fontSize:"15px",fontWeight:500}}>
+              {recipes.length===0 ? "Aucune recette pour l'instant." : "Aucun résultat."}
+            </p>
+            {recipes.length===0 && <p style={{color:"#C8C0B8",fontSize:"13px",marginTop:"8px"}}>Appuie sur <strong>+ Ajouter</strong> pour commencer.</p>}
+          </div>
+        ) : (
+          <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(280px,1fr))",gap:"16px"}}>
+            {filtered.map(r=><RecipeCard key={r.id} recipe={r} onDelete={id=>save(recipes.filter(r=>r.id!==id))} />)}
+          </div>
+        )}
+      </div>
+
+      {showModal && <Modal onClose={()=>setShowModal(false)} onSave={handleAdd} />}
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+</script>
+</body>
+</html>
